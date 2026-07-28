@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>开心工作台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(145deg, #f7f0fc 0%, #e8def8 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 420px;
+            width: 100%;
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 36px;
+            padding: 30px 24px;
+            box-shadow: 0 20px 60px rgba(106, 27, 154, 0.15);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 700;
+            color: #4a148c;
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #7b4b9a;
+            font-size: 14px;
+            margin-bottom: 28px;
+            border-bottom: 2px dashed #d1c4e9;
+            padding-bottom: 16px;
+        }
+        .task-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+            border-left: 5px solid #7c4dff;
+            transition: all 0.2s;
+        }
+        .task-card:active { transform: scale(0.98); }
+        .task-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a2e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .task-xp {
+            background: #7c4dff;
+            color: white;
+            padding: 3px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .task-desc {
+            color: #555;
+            font-size: 14px;
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+        .task-btn {
+            margin-top: 14px;
+            background: #7c4dff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: background 0.2s;
+            box-shadow: 0 4px 14px rgba(124, 77, 255, 0.35);
+        }
+        .task-btn:active { background: #5e35b1; }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: #f3edf7;
+            border-radius: 30px;
+            padding: 14px 10px;
+            margin-top: 20px;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-num {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4a148c;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #7b4b9a;
+        }
+        .voice-btn {
+            background: #e8def8;
+            border: none;
+            border-radius: 50%;
+            width: 56px;
+            height: 56px;
+            font-size: 28px;
+            margin: 16px auto 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .voice-btn:active { background: #d1c4e9; transform: scale(0.92); }
+        .footer {
+            text-align: center;
+            color: #9e9e9e;
+            font-size: 12px;
+            margin-top: 20px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.75);
+            color: white;
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-size: 15px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            backdrop-filter: blur(8px);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>☀️ 开心工作台</h1>
+        <div class="subtitle">✨ 今天也要加油鸭！</div>
+
+        <div id="taskList"></div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-num" id="xpCount">0</div>
+                <div class="stat-label">⭐ 经验值</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num" id="taskCount">0</div>
+                <div class="stat-label">✅ 已完成</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num" id="streakCount">0</div>
+                <div class="stat-label">🔥 连续天数</div>
+            </div>
+        </div>
+
+        <button class="voice-btn" id="voiceBtn">🎤</button>
+        <div style="text-align:center;font-size:12px;color:#aaa;margin-top:4px;">点击语音播报今日任务</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ========== 题库（你可以随意增删改） ==========
+        const TASK_LIBRARY = [
+            { title: "📖 阅读 15 分钟", desc: "读一本书或一篇长文章，提升认知", xp: 10 },
+            { title: "🏃 运动 10 分钟", desc: "拉伸、跑步或任何让你动起来的活动", xp: 8 },
+            { title: "🧠 背 5 个单词", desc: "用任何语言，开启大脑记忆训练", xp: 6 },
+            { title: "✍️ 写 100 字日记", desc: "记录今天的思考和感受", xp: 8 },
+            { title: "🧘 冥想 5 分钟", desc: "闭上眼睛，专注呼吸，放空自己", xp: 6 },
+            { title: "📝 整理桌面/房间", desc: "整洁的环境带来好心情", xp: 5 },
+            { title: "💧 喝 2 杯水", desc: "别忘了给身体补水哦", xp: 4 },
+            { title: "📱 减少屏幕使用 30 分钟", desc: "放下手机，做点别的事", xp: 10 }
+        ];
+
+        // ========== 数据管理 ==========
+        let tasks = [];
+        let stats = {
+            xp: 0,
+            completed: 0,
+            streak: 0,
+            lastDate: ''
+        };
+
+        // 加载本地存储
+        function loadData() {
+            try {
+                const saved = localStorage.getItem('kaixin_workbench');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    stats = parsed.stats || stats;
+                    tasks = parsed.tasks || [];
+                }
+            } catch(e) {}
+            // 如果任务为空，初始化
+            if (tasks.length === 0) {
+                tasks = TASK_LIBRARY.map((t, i) => ({
+                    id: i,
+                    title: t.title,
+                    desc: t.desc,
+                    xp: t.xp,
+                    done: false
+                }));
+            }
+            // 检查连续天数
+            checkStreak();
+            saveData();
+        }
+
+        function saveData() {
+            localStorage.setItem('kaixin_workbench', JSON.stringify({ stats, tasks }));
+        }
+
+        function checkStreak() {
+            const today = new Date().toDateString();
+            if (stats.lastDate !== today) {
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                if (stats.lastDate === yesterday.toDateString()) {
+                    // 连续
+                } else if (stats.lastDate !== '') {
+                    stats.streak = 0;
+                }
+                stats.lastDate = today;
+                saveData();
+            }
+        }
+
+        // ========== 渲染任务列表 ==========
+        function renderTasks() {
+            const container = document.getElementById('taskList');
+            container.innerHTML = '';
+            tasks.forEach(task => {
+                const card = document.createElement('div');
+                card.className = 'task-card';
+                card.style.borderLeftColor = task.done ? '#4CAF50' : '#7c4dff';
+                card.innerHTML = `
+                    <div class="task-title">
+                        <span style="${task.done ? 'text-decoration:line-through;color:#aaa;' : ''}">${task.title}</span>
+                        <span class="task-xp">+${task.xp} XP</span>
+                    </div>
+                    <div class="task-desc">${task.desc}</div>
+                    <button class="task-btn" style="${task.done ? 'background:#bdbdbd;box-shadow:none;' : ''}">
+                        ${task.done ? '✅ 已完成' : '👍 完成挑战'}
+                    </button>
+                `;
+                const btn = card.querySelector('.task-btn');
+                btn.addEventListener('click', () => completeTask(task.id));
+                container.appendChild(card);
+            });
+            updateStats();
+        }
+
+        // ========== 完成任务 ==========
+        function completeTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task || task.done) return;
+            task.done = true;
+            stats.xp += task.xp;
+            stats.completed += 1;
+            // 更新连续天数（只要今天做了任务就算连续）
+            const today = new Date().toDateString();
+            if (stats.lastDate !== today) {
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                if (stats.lastDate === yesterday.toDateString() || stats.lastDate === '') {
+                    stats.streak += 1;
+                } else {
+                    stats.streak = 1;
+                }
+                stats.lastDate = today;
+            }
+            saveData();
+            renderTasks();
+            showToast(`🎉 +${task.xp} XP！继续加油！`);
+            // 语音播报鼓励
+            speakText(`太棒了！获得${task.xp}点经验值！`);
+        }
+
+        // ========== 更新统计 ==========
+        function updateStats() {
+            document.getElementById('xpCount').textContent = stats.xp;
+            document.getElementById('taskCount').textContent = stats.completed;
+            document.getElementById('streakCount').textContent = stats.streak;
+        }
+
+        // ========== Toast 提示 ==========
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(el._timer);
+            el._timer = setTimeout(() => el.classList.remove('show'), 2500);
+        }
+
+        // ========== 语音功能 ==========
+        function speakText(text) {
+            if (!window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'zh-CN';
+            utter.rate = 0.9;
+            utter.pitch = 1.1;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function speakTodayTasks() {
+            const undone = tasks.filter(t => !t.done);
+            if (undone.length === 0) {
+                speakText('所有任务都完成啦，你今天太棒了！');
+                showToast('🎉 全部完成！太棒啦！');
+                return;
+            }
+            const names = undone.map(t => t.title.replace(/[📖🏃🧠✍️🧘📝💧📱]/g,'').trim());
+            const msg = `今天还有 ${undone.length} 个任务等你完成：${names.join('、')}，加油！`;
+            speakText(msg);
+            showToast(`🔊 播报中：还有 ${undone.length} 个任务`);
+        }
+
+        // ========== 初始化 ==========
+        loadData();
+        renderTasks();
+
+        // 语音按钮
+        document.getElementById('voiceBtn').addEventListener('click', speakTodayTasks);
+
+        // 页面加载完成后自动问候
+        setTimeout(() => {
+            const undoneCount = tasks.filter(t => !t.done).length;
+            if (undoneCount > 0) {
+                speakText(`你好，今天有 ${undoneCount} 个任务等着你，开始吧！`);
+            } else {
+                speakText('欢迎回来，所有任务已完成，你太棒了！');
+            }
+        }, 500);
+    </script>
+</body>
+</html>
